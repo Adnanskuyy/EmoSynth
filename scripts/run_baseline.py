@@ -24,12 +24,14 @@ from src.training.loop import train_seed  # noqa: E402
 
 
 def stratified_sample(df: pd.DataFrame, n: int, seed: int = 0) -> pd.DataFrame:
+    """Per-class proportional sample that keeps ALL columns.
+
+    Uses groupby().sample (not apply — pandas ≥3 drops the group-key column
+    from apply results, which silently loses the label column).
+    """
     if len(df) <= n:
         return df
-    frac = n / len(df)
-    return df.groupby("label", group_keys=False).apply(
-        lambda g: g.sample(frac=frac, random_state=seed)
-    )
+    return df.groupby("label", group_keys=False).sample(frac=n / len(df), random_state=seed)
 
 
 def main() -> None:

@@ -1,0 +1,113 @@
+{
+  "seed": 44,
+  "best_epoch": 0,
+  "dev_macro_f1_best": 0.08571428571428572,
+  "dev_history": [
+    {
+      "epoch": 0,
+      "weighted_f1": 0.256,
+      "macro_f1": 0.08571428571428572,
+      "accuracy": 0.42,
+      "f1_anger": 0.0,
+      "f1_disgust": 0.0,
+      "f1_fear": 0.0,
+      "f1_joy": 0.0,
+      "f1_neutral": 0.6,
+      "f1_sadness": 0.0,
+      "f1_surprise": 0.0
+    }
+  ],
+  "test": {
+    "weighted_f1": 0.33576621004566204,
+    "macro_f1": 0.11548597521200261,
+    "accuracy": 0.4866666666666667,
+    "f1_anger": 0.0,
+    "f1_disgust": 0.0,
+    "f1_fear": 0.0,
+    "f1_joy": 0.16,
+    "f1_neutral": 0.6484018264840182,
+    "f1_sadness": 0.0,
+    "f1_surprise": 0.0
+  },
+  "confusion_matrix": [
+    [
+      0,
+      0,
+      0,
+      0,
+      20,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      4,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      2,
+      21,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      71,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      12,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      16,
+      0,
+      0
+    ]
+  ],
+  "label_order": [
+    "anger",
+    "disgust",
+    "fear",
+    "joy",
+    "neutral",
+    "sadness",
+    "surprise"
+  ],
+  "n_train": 400,
+  "n_dev": 150,
+  "n_test": 150,
+  "device": "cuda",
+  "amp": "torch.bfloat16",
+  "model": "answerdotai/ModernBERT-base",
+  "smoke": true
+}
