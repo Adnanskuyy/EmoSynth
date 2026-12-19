@@ -146,6 +146,15 @@ stays part of the story.
   local GPU; the whole matrix is one–two evenings of GPU time. Generation (~5k raw calls) is
   the longer pole: a few hours via API or overnight local.
 
+**Calibration addendum (2026-12-19):** a one-time, dev-set-only sweep (lr 2e-5/1e-5 ×
+epochs 5/8, plus a class-weighted-loss side-arm) runs before the arms matrix. The grid
+winner — selected by mean dev macro-F1 over 3 seeds — becomes the frozen config for ALL
+arms; Arm 0 is rerun under it if it differs from the original run. The class-weight arm is
+a reported side-comparison (loss-centric vs data-centric imbalance handling) and is never
+eligible as the arms config. The test set is NOT evaluated during calibration; it is
+touched once, on the frozen config's Arm 0. Pre-calibration Arm 0 (lr 2e-5, ep 5) is
+archived at commit d2af6ab.
+
 ## 9. Calendar (coexists with SKD prep — GPU runs are async)
 
 | Phase | Window | Deliverable |

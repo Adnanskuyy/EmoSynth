@@ -5,7 +5,7 @@
   "test_contamination_cosine": 0.90,
   "dev_contamination_cosine": 0.90,
   "margin_log_band": [0.85, 0.90],
-  "generator": "TBD at Phase 1 start — default: deepseek-v4.1-flash via opencode-go relay",
-  "judge": "TBD at Phase 1 start — MUST be a different model family from the generator",
+  "generator": "deepseek-v4.1-flash via opencode-go relay — LOCKED 2026-12-19 (user, cheap tier). NOT GLM-family ✓",
+  "judge": "glm-5.3 via opencode-go relay — LOCKED 2026-12-19 (user). Different family from generator ✓",
   "frozen": "2026-12-19 — thresholds per spec §6; identities locked when generation starts"
 }

@@ -1,4 +1,4 @@
-"""Frozen training loop — spec §8.
+"""Frozen training loop — spec §8 (+ calibration addendum).
 
 Identical across every arm; the ONLY variable between arms is the training
 data. Nothing here gets tuned without a spec update first.
@@ -6,6 +6,11 @@ data. Nothing here gets tuned without a spec update first.
 max_len 128 · batch 32 · lr 2e-5 (AdamW, wd 0.01) · linear warmup 10% ·
 5 epochs · eval each epoch on dev · checkpoint = best dev macro-F1 ·
 test touched exactly once, at the end, on the best-dev checkpoint.
+
+Calibration mode (eval_test=False) trains and selects on dev ONLY — used by
+the pre-arm sweep so the test set stays sealed until the frozen config's
+Arm 0 run. class_weights="balanced" exists solely for the calibration
+side-arm; the arms matrix runs unweighted.
 """
 
 from __future__ import annotations
@@ -65,7 +70,7 @@ def load_model(model_name: str, num_labels: int):
     try:
         return AutoModelForSequenceClassification.from_pretrained(model_name, **kwargs)
     except Exception:
-        # No flash-attn on Windows: retry on the eager attention path.
+        # No flash-attn on this Windows box: retry on the eager attention path.
         kwargs["attn_implementation"] = "eager"
         return AutoModelForSequenceClassification.from_pretrained(model_name, **kwargs)
 
@@ -97,6 +102,13 @@ def _linear_warmup_decay(optimizer, warmup_steps: int, total_steps: int):
     return torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
 
 
+def _balanced_class_weights(labels, n_classes: int) -> torch.Tensor:
+    """sklearn-style balanced weights: n_samples / (n_classes * count_c)."""
+    counts = np.bincount(np.asarray(labels), minlength=n_classes)
+    counts = np.maximum(counts, 1)
+    return torch.tensor(len(labels) / (n_classes * counts), dtype=torch.float32)
+
+
 def train_seed(
     model_cfg: dict,
     train_cfg: dict,
@@ -106,8 +118,12 @@ def train_seed(
     seed: int,
     label_names: list[str],
     smoke: bool = False,
+    eval_test: bool = True,
 ) -> dict:
-    """Train one seed end-to-end; returns the full result record."""
+    """Train one seed end-to-end; returns the full result record.
+
+    eval_test=False (calibration mode): dev-only selection, test untouched.
+    """
     device = "cuda" if torch.cuda.is_available() else "cpu"
     amp_dtype = torch.bfloat16 if device == "cuda" else None
     seed_everything(seed)
@@ -118,7 +134,14 @@ def train_seed(
     max_len = model_cfg["max_len"]
     train_ds = UtteranceDataset(train_df["utterance"], train_df["label"], tokenizer, max_len)
     dev_ds = UtteranceDataset(dev_df["utterance"], dev_df["label"], tokenizer, max_len)
-    test_ds = UtteranceDataset(test_df["utterance"], test_df["label"], tokenizer, max_len)
+    if eval_test:
+        test_ds = UtteranceDataset(test_df["utterance"], test_df["label"], tokenizer, max_len)
+
+    class_weights = None
+    if train_cfg.get("class_weights") == "balanced":
+        class_weights = _balanced_class_weights(
+            train_df["label"], len(label_names)
+        ).to(device)
 
     batch_size = train_cfg["batch_size"]
     train_loader = DataLoader(
@@ -129,7 +152,6 @@ def train_seed(
         generator=torch.Generator().manual_seed(seed),
     )
     dev_loader = DataLoader(dev_ds, batch_size=batch_size * 2, shuffle=False, collate_fn=collate)
-    test_loader = DataLoader(test_ds, batch_size=batch_size * 2, shuffle=False, collate_fn=collate)
 
     epochs = 1 if smoke else train_cfg["epochs"]
     total_steps = epochs * len(train_loader)
@@ -150,7 +172,11 @@ def train_seed(
             optimizer.zero_grad(set_to_none=True)
             with torch.autocast("cuda", dtype=amp_dtype, enabled=amp_dtype is not None):
                 logits = model(**inputs).logits
-                loss = torch.nn.functional.cross_entropy(logits, labels)
+                loss = torch.nn.functional.cross_entropy(
+                    logits,
+                    labels,
+                    weight=class_weights.to(logits.dtype) if class_weights is not None else None,
+                )
             loss.backward()
             optimizer.step()
             scheduler.step()
@@ -166,11 +192,17 @@ def train_seed(
             }
 
     # Test is touched exactly once, on the best-dev checkpoint (spec §8).
-    model.load_state_dict(best["state"])
-    model.to(device)
-    test_pred, test_true = _predict(model, test_loader, device, amp_dtype)
-    test_m = metrics_dict(test_true, test_pred, label_names)
-    cm = confusion(test_true, test_pred, label_names)
+    if eval_test:
+        test_loader = DataLoader(
+            test_ds, batch_size=batch_size * 2, shuffle=False, collate_fn=collate
+        )
+        model.load_state_dict(best["state"])
+        model.to(device)
+        test_pred, test_true = _predict(model, test_loader, device, amp_dtype)
+        test_m = metrics_dict(test_true, test_pred, label_names)
+        cm = confusion(test_true, test_pred, label_names).tolist()
+    else:
+        test_m, cm = None, None
 
     return {
         "seed": seed,
@@ -178,13 +210,17 @@ def train_seed(
         "dev_macro_f1_best": best["macro_f1"],
         "dev_history": history,
         "test": test_m,
-        "confusion_matrix": cm.tolist(),
+        "confusion_matrix": cm,
         "label_order": label_names,
         "n_train": len(train_ds),
         "n_dev": len(dev_ds),
-        "n_test": len(test_ds),
+        "n_test": len(test_ds) if eval_test else 0,
         "device": device,
         "amp": str(amp_dtype),
         "model": model_cfg["model_name"],
+        "class_weights": train_cfg.get("class_weights", "none"),
+        "lr": train_cfg["lr"],
+        "epochs_run": epochs if not smoke else 1,
         "smoke": smoke,
+        "eval_test": eval_test,
     }
