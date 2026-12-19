@@ -1,0 +1,11 @@
+{
+  "embedder": "intfloat/multilingual-e5-base",
+  "length_words": [4, 25],
+  "intra_pool_dedup_cosine": 0.95,
+  "test_contamination_cosine": 0.90,
+  "dev_contamination_cosine": 0.90,
+  "margin_log_band": [0.85, 0.90],
+  "generator": "TBD at Phase 1 start — default: deepseek-v4.1-flash via opencode-go relay",
+  "judge": "TBD at Phase 1 start — MUST be a different model family from the generator",
+  "frozen": "2026-12-19 — thresholds per spec §6; identities locked when generation starts"
+}

@@ -1,0 +1,8 @@
+{
+  "target_classes": ["fear", "disgust", "sadness"],
+  "D1": { "fear": 134, "disgust": 136, "sadness": 341, "total": 611 },
+  "D2": { "fear": 268, "disgust": 271, "sadness": 683, "total": 1222 },
+  "D3": { "fear": 536, "disgust": 542, "sadness": 1366, "total": 2444 },
+  "nesting": "D1 ⊂ D2 ⊂ D3 — nested subsets of one accepted pool",
+  "frozen": "2026-12-19 — spec §5 dose ladder; accepted counts are post-filter targets"
+}

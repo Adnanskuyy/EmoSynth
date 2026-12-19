@@ -1,0 +1,9 @@
+{
+  "model_name": "answerdotai/ModernBERT-base",
+  "input_format": "utterance-only",
+  "num_labels": 7,
+  "label_order": ["anger", "disgust", "fear", "joy", "neutral", "sadness", "surprise"],
+  "max_len": 128,
+  "attn_implementation": "auto (eager fallback if flash-attn unavailable)",
+  "frozen": "2026-12-19 — replan D2 / spec Q1 answered"
+}

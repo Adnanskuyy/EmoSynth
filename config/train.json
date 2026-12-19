@@ -1,0 +1,14 @@
+{
+  "optimizer": "AdamW",
+  "lr": 2e-5,
+  "weight_decay": 0.01,
+  "batch_size": 32,
+  "epochs": 5,
+  "warmup_ratio": 0.1,
+  "seeds": [42, 43, 44],
+  "eval_each_epoch_on": "dev",
+  "checkpoint_selection": "best dev macro-F1",
+  "test_policy": "touched once at the end, on the best-dev checkpoint",
+  "precision": "bf16 autocast on CUDA, fp32 on CPU",
+  "frozen": "2026-12-19 — spec §8; weight_decay 0.01 is a documented default (spec silent on it). Identical across ALL arms."
+}
