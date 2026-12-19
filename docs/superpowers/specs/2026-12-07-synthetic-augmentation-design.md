@@ -59,9 +59,9 @@ why the contamination screen (§6 F4/F5) is mandatory, not optional.
 
 ## 4. Arm 0 — baseline rebuild
 
-- Model: thesis model, exact variant + input format per **Open Question Q1**.
-  Default until answered: `bert-base-uncased`, utterance-only input (no dialogue context),
-  matching the common thesis setup; the default is documented in the report if used.
+- Model: **Q1 ANSWERED (2026-12-19): ModernBERT-base, utterance-only input (no dialogue
+  context)** — per `FinalProject/Planning.md` + README, the thesis docs of record. No trained
+  config ever existed to port (Q3 answered); Arm 0 builds it fresh and it is the frozen baseline.
 - Re-running the baseline matters: the delta we measure is against *our own* rebuilt number
   with the same architecture — a data-centric result, not an architecture swap.
 - Output: weighted-F1, macro-F1, per-class F1, confusion matrix (test), mean±std over seeds.
@@ -102,8 +102,9 @@ distribution and are future work, not this experiment.
 **Generator options** (document model + version + full prompts in-repo either way):
 (a) local Ollama, 7–8B-class instruct model — free, fully reproducible, slower;
 (b) configured API provider — faster; log provider/model/version; keys live in `.env` only.
-Default: try local first, API as fallback. Do not use an undisclosed frontier API for a
-public artifact — reproducibility is part of the story.
+**Decided 2026-12-19: configured relay (opencode-go) throughout — faster.** Local Ollama is the
+emergency fallback, not the default. Provider/model/version logged either way; reproducibility
+stays part of the story.
 
 ## 6. Filter cascade (ordered, all stages logged)
 
@@ -216,6 +217,6 @@ EmoSynth/
 
 | # | Question | Default if unanswered |
 |---|---|---|
-| Q1 | Exact thesis BERT variant + input format (utterance-only? context?) | `bert-base-uncased`, utterance-only; default documented in the report |
+| Q1 | Exact thesis BERT variant + input format (utterance-only? context?) | **ANSWERED 2026-12-19: ModernBERT-base, utterance-only** (thesis docs of record) |
 | Q2 | Language of the game's dialogue options | English assumed for the demo path; deployment model decision deferred |
-| Q3 | Location/extractability of the old training config | `C:\Dev\03_Projects\FinalProject` is the presumed source; port exact config when confirmed |
+| Q3 | Location/extractability of the old training config | **ANSWERED 2026-12-19: no trained config ever existed** — FinalProject = 1 commit, no train.py, never trained; nothing to port |
