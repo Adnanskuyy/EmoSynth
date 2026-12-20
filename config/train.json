@@ -10,5 +10,5 @@
   "checkpoint_selection": "best dev macro-F1",
   "test_policy": "touched once at the end, on the best-dev checkpoint",
   "precision": "bf16 autocast on CUDA, fp32 on CPU",
-  "frozen": "2026-12-19 — spec §8; weight_decay 0.01 is a documented default (spec silent on it). Identical across ALL arms."
+  "frozen": "2026-12-19 — spec §8; weight_decay 0.01 is a documented default (spec silent on it). Identical across ALL arms. VALIDATED 2026-12-21 by calibration sweep: lr2e-5/ep5 beat all grid alternatives (see evaluation/results/calibration_summary.csv) — config unchanged, no Arm 0 rerun needed."
 }
