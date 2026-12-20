@@ -1,5 +1,5 @@
 {
-  "embedder": "intfloat/multilingual-e5-base",
+  "embedder": "intfloat/multilingual-e5-large via fastembed (0.8.0 ships large only — documented deviation from spec §6 'e5-base'; thresholds unchanged)",
   "length_words": [4, 25],
   "intra_pool_dedup_cosine": 0.95,
   "test_contamination_cosine": 0.90,

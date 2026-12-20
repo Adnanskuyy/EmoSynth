@@ -1,6 +1,14 @@
-"""Phase 1 (Dec 24–31): prompt builder, relay adapter, manifest writer.
+"""Phase 1 (Dec 24–31): relay client (relay.py), spec §5 prompt builder
+(prompts.py), resumable manifest writer (manifest.py)."""
 
-Not built yet — spec §5. The opencode-go relay client lands here, with
-provider/model/version logged on every call and one scene per call so
-generation is resumable from the manifest.
-"""
+from .relay import chat, make_client
+from .prompts import (
+    SYSTEM, TARGET_CLASSES, build_prompt, parse_scene_json, sample_few_shot,
+)
+from .manifest import append, load_existing, next_index, now_iso
+
+__all__ = [
+    "SYSTEM", "chat", "make_client",
+    "TARGET_CLASSES", "build_prompt", "parse_scene_json", "sample_few_shot",
+    "append", "load_existing", "next_index", "now_iso",
+]

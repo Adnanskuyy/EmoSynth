@@ -1,5 +1,7 @@
-"""Phase 1 (Dec 24–31): F1–F7 filter cascade with funnel logging.
+"""Phase 1 (Dec 24–31): F1–F7 cascade (cascade.py) + e5 embeddings
+(embeddings.py). Judge = glm-5.3 (different family from the generator)."""
 
-Not built yet — spec §6. Embeddings via multilingual-e5-base (InternAI
-stack); the judge must be a different model family from the generator.
-"""
+from .cascade import run_filters
+from .embeddings import embed
+
+__all__ = ["run_filters", "embed"]
