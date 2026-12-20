@@ -1,0 +1,4 @@
+,generated,F1_length_pass,F2_english_pass,F3_dedup_pass,F4_test_contam_pass,F5_dev_contam_drop,F5_dev_contam_pass,F6_judge_pass
+sadness,2,2,2,2,2,0,2,2
+disgust,2,2,2,2,2,1,1,1
+fear,2,2,2,2,2,0,2,2

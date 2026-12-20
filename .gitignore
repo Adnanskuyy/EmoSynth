@@ -22,3 +22,6 @@ Thumbs.db
 # Experiment scratch (committed CSVs live in evaluation/results/ — keep those)
 *.log
 tmp/
+
+# Regenerable embedding caches (fixed test/dev vectors)
+data/synthetic/cache/

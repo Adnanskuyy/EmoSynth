@@ -15,7 +15,7 @@ import numpy as np
 
 from ..generation.prompts import parse_scene_json  # noqa: F401 (shared helper)
 from ..generation.relay import chat, make_client
-from .embeddings import embed
+from .embeddings import embed, embed_cached
 
 JUDGE_MODEL = "glm-5.3"
 
@@ -118,10 +118,10 @@ def run_filters(records: list[dict], meld, cfg: dict) -> dict:
     for r in f2_pass:
         count(stage + "_pass", r["target_emotion"])
 
-    # Embeddings for survivors + reference splits
+    # Embeddings for survivors + reference splits (test/dev cached on disk)
     pool_vecs = embed([r["utterance"] for r in f2_pass])
-    test_vecs = embed(meld["test"]["utterance"].tolist())
-    dev_vecs = embed(meld["dev"]["utterance"].tolist())
+    test_vecs = embed_cached("test_e5", meld["test"]["utterance"].tolist())
+    dev_vecs = embed_cached("dev_e5", meld["dev"]["utterance"].tolist())
 
     # F3 — intra-pool dedup (greedy, in synthetic_id order)
     stage = "F3_dedup"
