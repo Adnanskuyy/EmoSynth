@@ -11,6 +11,10 @@ Selection rule (decided in advance): highest mean dev macro-F1 over 3 seeds
 wins the grid; ties broken by mean dev weighted-F1. Test set is NOT evaluated
 here — it stays sealed until the frozen config's Arm 0 run.
 
+Resumable: every completed (config, seed) run is persisted to
+calibration_runs.csv immediately, and completed combos are skipped on
+relaunch — an interrupted sweep loses nothing.
+
 Usage:
   uv run scripts/run_calibration.py
 """
@@ -42,25 +46,16 @@ SIDE_ARM = {
     "epochs": 5,
     "class_weights": "balanced",
 }
+GRID_NAMES = [BASELINE_CELL] + [c["name"] for c in GRID]
+
+RUNS_CSV = ROOT / "evaluation" / "results" / "calibration_runs.csv"
+SUMMARY_CSV = ROOT / "evaluation" / "results" / "calibration_summary.csv"
 
 
-def main() -> None:
-    cfg_dir = ROOT / "config"
-    model_cfg = json.loads((cfg_dir / "model.json").read_text())
-    base_train_cfg = json.loads((cfg_dir / "train.json").read_text())
-    label_names = model_cfg["label_order"]
-
-    raw_dir = ROOT / "data" / "meld" / "raw"
-    train_df = load_split(raw_dir, "train")
-    dev_df = load_split(raw_dir, "dev")
-
-    out_dir = ROOT / "evaluation" / "results"
-    out_dir.mkdir(parents=True, exist_ok=True)
-
+def arm0_reuse_rows() -> list[dict]:
     rows = []
-    # Reuse Arm 0 dev numbers as the lr2e-5/ep5 grid cell.
     for seed in SEEDS:
-        path = out_dir / f"arm0_seed{seed}.json"
+        path = ROOT / "evaluation" / "results" / f"arm0_seed{seed}.json"
         if not path.exists():
             raise SystemExit(f"missing {path} — run Arm 0 first")
         rec = json.loads(path.read_text())
@@ -73,29 +68,66 @@ def main() -> None:
                 "dev_weighted_f1": best_ep["weighted_f1"],
             }
         )
+    return rows
 
-    for cfg in GRID + [SIDE_ARM]:
-        for seed in SEEDS:
-            train_cfg = dict(base_train_cfg)
-            train_cfg.update({k: v for k, v in cfg.items() if k != "name"})
-            print(f"[cal] {cfg['name']} seed {seed} — training (dev-only)")
-            rec = train_seed(
-                model_cfg, train_cfg, train_df, dev_df, None, seed,
-                label_names, eval_test=False,
-            )
-            best_ep = max(rec["dev_history"], key=lambda h: h["macro_f1"])
-            rows.append(
-                {
-                    "config": cfg["name"],
-                    "seed": seed,
-                    "dev_macro_f1": rec["dev_macro_f1_best"],
-                    "dev_weighted_f1": best_ep["weighted_f1"],
-                }
-            )
 
-    df = pd.DataFrame(rows)
-    df.to_csv(out_dir / "calibration_runs.csv", index=False)
+def persist(rows: dict[tuple[str, int], dict]) -> None:
+    RUNS_CSV.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(list(rows.values())).to_csv(RUNS_CSV, index=False)
 
+
+def main() -> None:
+    cfg_dir = ROOT / "config"
+    model_cfg = json.loads((cfg_dir / "model.json").read_text())
+    base_train_cfg = json.loads((cfg_dir / "train.json").read_text())
+    label_names = model_cfg["label_order"]
+
+    raw_dir = ROOT / "data" / "meld" / "raw"
+    train_df = load_split(raw_dir, "train")
+    dev_df = load_split(raw_dir, "dev")
+
+    # Resume: seed the rows dict from disk + Arm 0 reuse cells.
+    rows: dict[tuple[str, int], dict] = {}
+    if RUNS_CSV.exists():
+        old = pd.read_csv(RUNS_CSV)
+        for r in old.itertuples():
+            rows[(r.config, int(r.seed))] = {
+                "config": r.config,
+                "seed": int(r.seed),
+                "dev_macro_f1": float(r.dev_macro_f1),
+                "dev_weighted_f1": float(r.dev_weighted_f1),
+            }
+    for r in arm0_reuse_rows():
+        rows[(r["config"], r["seed"])] = r
+    persist(rows)
+    print(f"[cal] resuming with {len(rows)} completed runs on disk")
+
+    todo = [
+        (cfg, seed)
+        for cfg in GRID + [SIDE_ARM]
+        for seed in SEEDS
+        if (cfg["name"], seed) not in rows
+    ]
+    print(f"[cal] {len(todo)} runs to go")
+
+    for cfg, seed in todo:
+        train_cfg = dict(base_train_cfg)
+        train_cfg.update({k: v for k, v in cfg.items() if k != "name"})
+        print(f"[cal] {cfg['name']} seed {seed} — training (dev-only)")
+        rec = train_seed(
+            model_cfg, train_cfg, train_df, dev_df, None, seed,
+            label_names, eval_test=False,
+        )
+        best_ep = max(rec["dev_history"], key=lambda h: h["macro_f1"])
+        rows[(cfg["name"], seed)] = {
+            "config": cfg["name"],
+            "seed": seed,
+            "dev_macro_f1": rec["dev_macro_f1_best"],
+            "dev_weighted_f1": best_ep["weighted_f1"],
+        }
+        persist(rows)  # incremental — a crash loses at most one run
+
+    df = pd.DataFrame(list(rows.values()))
     summary = (
         df.groupby("config")
         .agg(
@@ -106,11 +138,11 @@ def main() -> None:
         )
         .sort_values("dev_macro_f1_mean", ascending=False)
     )
-    summary.to_csv(out_dir / "calibration_summary.csv")
+    summary.to_csv(SUMMARY_CSV)
     print("\n" + summary.to_string())
 
     grid_summary = summary[summary.index.isin(GRID_NAMES)]
-    winner = grid_summary.index[0]  # sorted by dev macro-F1, ties broken by wF1 order
+    winner = grid_summary.index[0]  # sorted by dev macro-F1 desc
     print(f"\n[cal] FROZEN-CONFIG WINNER (grid, dev macro-F1): {winner}")
     if "lr2e-5_ep5_cw" in summary.index:
         cw = summary.loc["lr2e-5_ep5_cw"]
@@ -119,8 +151,6 @@ def main() -> None:
             f"dev macro-F1 {cw['dev_macro_f1_mean']:.4f} ± {cw['dev_macro_f1_std']:.4f}"
         )
 
-
-GRID_NAMES = [BASELINE_CELL] + [c["name"] for c in GRID]
 
 if __name__ == "__main__":
     main()
