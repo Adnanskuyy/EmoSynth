@@ -36,7 +36,9 @@ def main() -> None:
         "test": load_split(ROOT / "data" / "meld" / "raw", "test"),
     }
 
-    result = run_filters(records, meld, cfg)
+    result = run_filters(
+        records, meld, cfg, cache_dir=ROOT / "data" / "synthetic" / "cache"
+    )
 
     out_dir = ROOT / "data" / "synthetic"
     out_dir.mkdir(parents=True, exist_ok=True)
