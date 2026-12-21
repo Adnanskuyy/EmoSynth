@@ -183,6 +183,9 @@ def main() -> None:
             model_cfg, train_cfg, mixed, dev_df, test_df, seed,
             label_names, smoke=args.smoke,
         )
+        # Full per-run record (dev history + confusion matrix) for spec §10.
+        out_json = ROOT / "evaluation" / "results" / f"{arm}_seed{seed}.json"
+        out_json.write_text(json.dumps(rec, indent=2))
         row = {"arm": arm, "seed": seed}
         row.update({k: rec["test"][k] for k in METRIC_KEYS})
         rows[(arm, seed)] = row
