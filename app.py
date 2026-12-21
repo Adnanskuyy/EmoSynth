@@ -69,6 +69,5 @@ if __name__ == "__main__":
             "Local demo — nothing leaves this machine."
         ),
         examples=EXAMPLES,
-        allow_flagging="never",
     )
     demo.launch(server_name="127.0.0.1", server_port=7860, show_error=True)
