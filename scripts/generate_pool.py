@@ -38,14 +38,28 @@ def main() -> None:
         "--per-class", type=int, default=None,
         help="raw target per class; default = 2x D3 dose per config/doses.json",
     )
+    ap.add_argument(
+        "--topup", default=None,
+        help="per-class raw targets, e.g. 'disgust=1500,sadness=4200' "
+             "(overrides --per-class; unlisted classes are left alone)",
+    )
     ap.add_argument("--workers", type=int, default=6)
     args = ap.parse_args()
 
     doses = json.loads((ROOT / "config" / "doses.json").read_text())
-    if args.per_class is None:
-        raw = {c: doses["D3"][c] * 2 for c in doses["target_classes"]}
+    classes = list(doses["target_classes"])
+    if args.topup:
+        raw = {}
+        for part in args.topup.split(","):
+            name, _, value = part.partition("=")
+            raw[name.strip()] = int(value)
+        unknown = set(raw) - set(classes)
+        if unknown:
+            raise SystemExit(f"unknown target classes: {sorted(unknown)}")
+    elif args.per_class is None:
+        raw = {c: doses["D3"][c] * 2 for c in classes}
     else:
-        raw = {c: args.per_class for c in doses["target_classes"]}
+        raw = {c: args.per_class for c in classes}
 
     train_df = load_split(ROOT / "data" / "meld" / "raw", "train")
     few_shot = {c: sample_few_shot(train_df, c) for c in doses["target_classes"]}

@@ -1,4 +1,4 @@
-,generated,F1_length_pass,F2_english_pass,F3_dedup_pass,F4_test_contam_pass,F5_dev_contam_drop,F5_dev_contam_pass,F6_judge_pass
-sadness,2,2,2,2,2,0,2,2
-disgust,2,2,2,2,2,1,1,1
-fear,2,2,2,2,2,0,2,2
+,generated,F1_length_pass,F2_english_drop,F2_english_pass,F3_dedup_drop,F3_dedup_pass,F4_test_contam_drop,F4_test_contam_pass,F5_dev_contam_drop,F5_dev_contam_pass,F6_judge_pass,F6_judge_drop
+sadness,2723,2723,22,2701,1643,1058,24,1034,11,1023,969,54
+disgust,1079,1079,16,1063,548,515,37,478,9,469,467,2
+fear,1070,1070,3,1067,331,736,15,721,4,717,708,9
