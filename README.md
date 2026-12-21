@@ -1,55 +1,107 @@
-# EmoSynth — Synthetic Data Augmentation for Emotion Recognition in Conversation
+# EmoSynth — Does LLM-Made Dialogue Fix Class Imbalance in Emotion Recognition?
 
-Text-only ERC experiment: does class-targeted, by-construction, filtered LLM-generated
-dialogue lift minority-emotion F1 on the MELD benchmark? Companion to the game-NPC
-emotion pipeline (final project v2).
+A complete, pre-registered experiment on **MELD** (text-only emotion recognition
+in conversation): generate class-targeted synthetic *Friends*-style dialogue with
+an LLM, filter it with an independent judge + contamination screens, and measure
+— at three doses, three seeds each — whether it lifts the minority classes a
+fine-tuned encoder starves on.
 
-**Status:** Phase 0 — scaffold + Arm 0 baseline (Dec 19–23, 2026).
+**Result (test set, mean ± std over 3 seeds):**
 
-- **Spec (design of record):** `docs/superpowers/specs/2026-12-07-synthetic-augmentation-design.md`
-- **Replan (calendar of record):** `docs/superpowers/plans/2026-12-19-replan.md`
-- **Lineage:** university final project (MELD → ModernBERT → deployed classifier), planned
-  March 2026 but never executed. Rebuilt post-graduation as portfolio evidence for the
-  Apple Developer Institute AIML application (submit target ~Jan 10, 2027).
+| Training data | weighted-F1 | macro-F1 | fear | disgust | sadness |
+|---|---|---|---|---|---|
+| MELD train (9,989) | **0.606 ± 0.007** | 0.428 | 0.186 | 0.201 | 0.301 |
+| **+ 2,444 filtered synthetic** | 0.603 ± 0.010 | **0.432 ± 0.015** | **0.227** | **0.244** | 0.285 |
+| + 1,222 unfiltered (ablation) | 0.601 ± 0.017 | 0.427 | 0.215 | 0.214 | 0.287 |
 
-## Frozen decisions — locked 2026-12-19
+**The honest one-liner:** class-targeted, filtered synthetic data lifted the two
+most starved classes — **fear +4.1 and disgust +4.3 F1** — without costing
+overall accuracy; sadness didn't move and the smallest dose actively hurt.
+Verdict by a guardrail written before any numbers existed; mixed results
+published verbatim.
 
-| # | Decision | Answer |
-|---|---|---|
-| D1 | Scope before Jan 10 | Full experiment: baseline + 5 arms + report in the application package |
-| D2 | Baseline model (spec Q1) | ModernBERT-base, utterance-only input |
-| D3 | Generator (spec §5) | opencode-go relay throughout; local Ollama = emergency fallback |
-| D4 | Campus deadline | None — portfolio evidence only |
+Full write-up: **[experiment report](docs/superpowers/reports/2027-01-synthetic-augmentation-report.md)** ·
+[design spec](docs/superpowers/specs/2026-12-07-synthetic-augmentation-design.md) ·
+[execution plan](docs/superpowers/plans/2026-12-19-replan.md)
+
+## How it works
+
+```
+MELD train (9,989 real utterances, 47% neutral / 2.7% fear)
+        +
+deepseek-v4.1-flash  →  6,969 candidate scenes, labeled by construction
+        ↓
+F1–F7 filter cascade
+  length · English · e5-large dedup (cos ≥ 0.95)
+  test/dev contamination screens (cos ≥ 0.90 — test/dev never enter prompts)
+  glm-5.3 judge, temp 0 (different model family than the generator)
+        ↓  2,692 accepted → nested doses D1 ⊂ D2 ⊂ D3
+        ↓
+ModernBERT-base fine-tuned per arm — identical frozen config, 3 seeds,
+test touched exactly once per run
+```
+
+Only the training data varies between arms — a data-centric result, not an
+architecture swap. The classifier you'd deploy is the 149M-param encoder;
+the LLMs are offline data tooling and never serve inference.
+
+## Key findings (beyond the table)
+
+- **The generator, not labeling, is the bottleneck**: dedup dropped 31–64% of
+  candidates (self-repetition); the independent judge dropped only ~1% —
+  by-construction prompts reliably produce emotion-readable utterances.
+- **Calibration stress-test**: the frozen recipe (lr 2e-5, 5 epochs) beat 8-epoch
+  and low-lr variants on dev; class-weighted loss *lost* on both macro and
+  weighted F1 — the free loss knob didn't do what 2,444 dialogues did.
+- **Fully reproducible**: the arms matrix ran twice, bit-identically, under
+  fixed seeds (42/43/44).
+- Baseline context: always-neutral ≈ 48% accuracy; text-only MELD SOTA ≈ 70
+  w-F1 (context models ~65). A no-context encoder at 0.60 is in-band.
 
 ## Quickstart
 
 ```bash
-uv sync                          # torch 2.11.0+cu128, transformers 5.15.0 (matches InternAI's cache)
-uv run scripts/verify_data.py    # check MELD splits against spec §2 ground truth
-uv run scripts/run_baseline.py --smoke   # tiny end-to-end pipeline check (~2 min)
-uv run scripts/run_baseline.py           # Arm 0: MELD train, 3 seeds, mean±std
+uv sync                                    # torch 2.11.0+cu128, transformers 5.15.0
+uv run scripts/verify_data.py              # asserts splits vs Poria et al. 2019
+uv run scripts/run_baseline.py --smoke     # 2-minute end-to-end pipeline check
+uv run scripts/run_matrix.py               # arms 0–4 × 3 seeds + guardrail verdict
 ```
 
-## Layout
+Generation and filtering need an OpenAI-compatible relay endpoint (generator +
+judge model names and thresholds in `config/filters.json`; credentials stay in
+`.env` / local auth — never committed).
+
+## Repository layout
 
 ```text
-config/          model.json · train.json · doses.json · filters.json (frozen)
-data/meld/raw/   official MELD train/dev/test CSVs (committed — public research dataset)
-data/synthetic/  manifest + accepted pool (committed — reproducibility)
-src/data/        MELD loaders + verification
-src/training/    frozen training loop (spec §8) — identical across all arms
-src/eval/        weighted/macro/per-class F1, confusion matrices
-src/generation/  Phase 1: prompt builder, relay adapter, manifest writer
-src/filters/     Phase 1: F1–F7 cascade with funnel logging
-scripts/         verify_data · run_baseline · (Phase 1–2: generate_pool, run_matrix, build_report)
-evaluation/      results CSVs/JSON + filter reports (committed)
-docs/superpowers/  specs / plans / reports
+config/            model.json · train.json · doses.json · filters.json — all frozen
+data/meld/raw/     official MELD CSVs (committed; public research dataset)
+data/synthetic/    manifest.jsonl (6,969 raw) · accepted.jsonl (2,692) · doses/d{1,2,3}
+src/               data · generation (relay, prompts, manifest) · filters (F1–F7) · training · eval
+scripts/           verify_data · run_baseline · run_calibration · generate_pool · run_filters · run_matrix
+evaluation/        results (table + 15 per-run JSONs w/ confusion matrices) · filters (funnel, margin log)
+docs/superpowers/  specs / plans / reports — the experiment's paper trail
 ```
 
-## Rules of the house (spec §3)
+## Rules the experiment holds itself to
 
-1. Test/dev splits never touch generation, few-shot, or the judge — radioactive.
-2. Every arm runs 3 seeds (42/43/44); every reported number is mean±std.
-3. Identical training config across all arms — the ONLY variable is training data.
-4. Negative results are kept and published verbatim.
-5. Adoption guardrail (spec §11) was written before any numbers exist.
+1. Test/dev splits never touch generation, few-shot, or the judge.
+2. Every number is mean ± std over 3 seeds; every synthetic example traces to
+   its prompt hash and few-shot source ids.
+3. Identical training config across all arms — only data varies.
+4. The adoption guardrail (spec §11) was written before any run; negative and
+   mixed results publish verbatim.
+
+## Credits
+
+- **MELD**: Poria et al., *MELD: A Multimodal Multi-Party Dataset for Emotion
+  Recognition in Conversations*, ACL 2019 (arXiv:1810.02508) — Friends dialogues,
+  public research dataset.
+- **ModernBERT-base**: Warner et al. 2024 (answerdotai).
+- **multilingual-e5-large** embeddings via fastembed.
+- Generator deepseek-v4.1-flash, judge glm-5.3 (different families by design).
+
+*Lineage: my university final project (MELD → ModernBERT → deployed classifier)
+was designed in March 2026 but never executed. After graduating, I rebuilt it
+properly and extended it with this controlled synthetic-data experiment, as
+portfolio evidence for the Apple Developer Institute AIML program.*
