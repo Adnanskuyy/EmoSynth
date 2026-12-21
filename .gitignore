@@ -25,3 +25,6 @@ tmp/
 
 # Regenerable embedding caches (fixed test/dev vectors)
 data/synthetic/cache/
+
+# Trained deployment checkpoints (regenerable: uv run scripts/export_model.py)
+models/

@@ -119,6 +119,7 @@ def train_seed(
     label_names: list[str],
     smoke: bool = False,
     eval_test: bool = True,
+    save_dir: "Path | None" = None,
 ) -> dict:
     """Train one seed end-to-end; returns the full result record.
 
@@ -201,6 +202,12 @@ def train_seed(
         test_pred, test_true = _predict(model, test_loader, device, amp_dtype)
         test_m = metrics_dict(test_true, test_pred, label_names)
         cm = confusion(test_true, test_pred, label_names).tolist()
+        if save_dir is not None:
+            # Deployment export: persist the best-dev checkpoint — the model
+            # on disk corresponds to this run's reported test numbers.
+            save_dir.mkdir(parents=True, exist_ok=True)
+            model.save_pretrained(save_dir)
+            tokenizer.save_pretrained(save_dir)
     else:
         test_m, cm = None, None
 
