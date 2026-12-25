@@ -24,6 +24,10 @@ Full write-up: **[experiment report](docs/superpowers/reports/2027-01-synthetic-
 [design spec](docs/superpowers/specs/2026-12-07-synthetic-augmentation-design.md) ·
 [execution plan](docs/superpowers/plans/2026-12-19-replan.md)
 
+**Live demo:** **[justnan-emosynth.hf.space](https://justnan-emosynth.hf.space)** —
+the arm-3 checkpoint behind a Gradio UI (Hugging Face Space on ZeroGPU; weights at
+[huggingface.co/Justnan/emosynth-arm3](https://huggingface.co/Justnan/emosynth-arm3)).
+
 ## How it works
 
 ```
