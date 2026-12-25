@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-21
 **Status:** FINAL — experiment complete, verdict per pre-registered guardrail
-**Lineage:** university final project v2 (MELD → ModernBERT → deployed classifier), planned March 2026, never executed; rebuilt and extended December 2026 as an AIML application artifact.
+**Lineage:** the planned v2 of my 2024 final-year project ("Developing Intrusive Thought Mechanic Using Emotion Classification and Behavior Tree", PENS / Karya Pagi Studio; MELD → ModernBERT → deployed classifier) — designed March 2026, never executed; rebuilt and extended December 2026 as an AIML application artifact.
 **Design of record:** `../../specs/2026-12-07-synthetic-augmentation-design.md` · calendar of record: `../../plans/2026-12-19-replan.md`
 
 ---

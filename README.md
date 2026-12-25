@@ -101,7 +101,10 @@ docs/superpowers/  specs / plans / reports — the experiment's paper trail
 - **multilingual-e5-large** embeddings via fastembed.
 - Generator deepseek-v4.1-flash, judge glm-5.3 (different families by design).
 
-*Lineage: my university final project (MELD → ModernBERT → deployed classifier)
-was designed in March 2026 but never executed. After graduating, I rebuilt it
-properly and extended it with this controlled synthetic-data experiment, as
-portfolio evidence for the Apple Developer Institute AIML program.*
+*Lineage: my final-year project — "Developing Intrusive Thought Mechanic Using
+Emotion Classification and Behavior Tree" (PENS, 2024, built at Karya Pagi
+Studio) — classified player dialogue lines and switched NPC responses through
+Unreal Behavior Trees, but left fear and disgust unusable on MELD. Its planned
+v2 (March 2026) was never executed; after graduating I rebuilt that plan and
+extended it into this controlled synthetic-data experiment, as portfolio
+evidence for the Apple Developer Institute AIML program.*
